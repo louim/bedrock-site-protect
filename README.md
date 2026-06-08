@@ -33,9 +33,32 @@ wordpress_sites:
         <b>password: secret</b>
       <b>- name: user2</b>
         <b>password: secret2</b>
+    <b>htpasswd_unprotected_paths:</b>
+      <b>- /webhook/</b>
+      <b>- /healthz</b>
 </pre>
 You may want to add the `htpasswd` block in the `vault.yml` file so password will be encrypted.
 You can also set the `htpasswd_path` to specify the folder used to store `htpasswd` files. The default is `/etc/htpasswd`. If you want to set this parameter, it is recommended that you set it in the `group_vars/all/main.yml` file, so it will be the same for all environments.
+
+Unprotected Paths
+-----------------
+
+Protected sites may expose selected web paths without Basic authentication by setting `htpasswd_unprotected_paths` beside the `htpasswd` users list:
+
+```
+wordpress_sites:
+  example.com:
+    htpasswd:
+      - name: user
+        password: secret
+    htpasswd_unprotected_paths:
+      - /webhook/
+      - /healthz
+```
+
+These paths are matched as Nginx prefixes using `location ^~`. Use a trailing slash for directory-style prefixes, such as `/webhook/`, to avoid matching unrelated paths like `/webhook-test`.
+
+Bypassed paths still use the standard Trellis WordPress routing fallback (`try_files $uri $uri/ /index.php?$args`), so pretty permalinks under those prefixes continue to work.
 
 
 Dependencies
