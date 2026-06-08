@@ -5,7 +5,8 @@
     that:
       - 'item.1 | regex_search("^/")'
       - 'not (item.1 | regex_search("^//"))'
-      - 'not (item.1 | regex_search("[\s;{}''\"?#\\]"))'
+      - 'not (item.1 | regex_search("[\s;{}''\"?#]"))'
+      - '"\\" not in item.1'
     msg: "htpasswd_unprotected_paths entries must be URI paths that start with / and must not contain whitespace, semicolons, braces, quotes, query strings, fragments, or backslashes."
   with_subelements:
     - "{{ bsp_wordpress_sites }}"
