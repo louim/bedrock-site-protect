@@ -1,5 +1,19 @@
 ---
 
+- name: Validate Nginx auth bypass paths
+  assert:
+    that:
+      - 'item.1 | regex_search("^/")'
+      - 'not (item.1 | regex_search("^//"))'
+      - 'not (item.1 | regex_search("[\s;{}''\"?#]"))'
+      - '"\\" not in item.1'
+    msg: "htpasswd_unprotected_paths entries must be URI paths that start with / and must not contain whitespace, semicolons, braces, quotes, query strings, fragments, or backslashes."
+  with_subelements:
+    - "{{ bsp_wordpress_sites }}"
+    - htpasswd_unprotected_paths
+    - skip_missing: yes
+  when: item.0.htpasswd is defined
+
 - name: Delete current htpasswd
   file:
     path: "{{ htpasswd_path }}/{{ site_hosts_canonical|first }}"
@@ -36,6 +50,14 @@
   with_dict: "{{ wordpress_sites }}"
   notify: reload nginx
 
+- name: Unset Nginx auth bypass paths
+  blockinfile:
+    marker: "  # {mark} ANSIBLE MANAGED HTPASSWD UNPROTECTED PATHS"
+    state: absent
+    dest: "/etc/nginx/sites-available/{{ item.key }}.conf"
+  with_dict: "{{ wordpress_sites }}"
+  notify: reload nginx
+
 - name: Set Nginx Auth Type
   lineinfile:
     line: "  auth_basic 'Restricted';"
@@ -52,4 +74,22 @@
     dest: "/etc/nginx/sites-available/{{ item.key }}.conf"
   with_dict: "{{ bsp_wordpress_sites }}"
   when: item.value.htpasswd is defined
+  notify: reload nginx
+
+- name: Set Nginx auth bypass paths
+  blockinfile:
+    marker: "  # {mark} ANSIBLE MANAGED HTPASSWD UNPROTECTED PATHS"
+    block: |
+      {% for path in item.value.htpasswd_unprotected_paths %}
+        location ^~ {{ path }} {
+          auth_basic off;
+          try_files $uri $uri/ /index.php?$args;
+        }
+      {% endfor %}
+    insertafter: "auth_basic_user_file {{ htpasswd_path }}/.*;"
+    dest: "/etc/nginx/sites-available/{{ item.key }}.conf"
+  with_dict: "{{ bsp_wordpress_sites }}"
+  when:
+    - item.value.htpasswd is defined
+    - item.value.htpasswd_unprotected_paths|default([])|length > 0
   notify: reload nginx
