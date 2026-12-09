@@ -3,7 +3,7 @@ galaxy_info:
   author: Louis-Michel Couture
   description: Lock your Bedrock WordPress with htpasswd
   license: "license (MIT)"
-  min_ansible_version: 2.4
+  min_ansible_version: 2.5
   platforms:
   - name: Ubuntu
     versions:

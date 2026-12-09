@@ -1,8 +1,8 @@
 ---
 
-- name: Installing passlib package for python {{ ansible_python_version[0] }}
+- name: Installing passlib package for python {{ ansible_facts['python_version'][0] }}
   apt:
-    pkg: "{{ passlib_package[ansible_python_version[0]] }}"
+    pkg: "{{ passlib_package[ansible_facts['python_version'][0]] }}"
     state: present
 
 
